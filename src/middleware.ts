@@ -13,7 +13,10 @@ export async function middleware(req: NextRequest) {
     return NextResponse.next();
   }
   const s = await readToken(req.cookies.get(SESSION_COOKIE)?.value);
-  const to = (u: string) => NextResponse.redirect(new URL(u, req.url));
+  // Behind nginx req.url is https://localhost:PORT, so build redirects from the public host.
+  const host = req.headers.get("host");
+  const base = host ? `${req.headers.get("x-forwarded-proto") || "http"}://${host}` : req.url;
+  const to = (u: string) => NextResponse.redirect(new URL(u, base));
   if (p.startsWith("/admin")) {
     if (!s) return to(`/login?next=${encodeURIComponent(p)}`);
     if (s.role !== "SUPER_ADMIN") return to("/client/dashboard");
