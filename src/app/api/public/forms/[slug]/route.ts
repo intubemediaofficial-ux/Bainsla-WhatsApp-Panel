@@ -4,12 +4,15 @@ import { body, handle, HttpError, json } from "@/lib/api";
 import { isValidPhone, normalizePhone } from "@/lib/phone";
 import { sendText } from "@/lib/messaging";
 import { runAutomations } from "@/lib/automation";
+import { rateLimit } from "@/lib/rate-limit";
 
 export const POST = handle(async (req: NextRequest, ctx) => {
+  rateLimit(req, "form", 15, 3600_000);
   const { slug } = await ctx.params;
   const f = await prisma.form.findUnique({ where: { slug } });
   if (!f || !f.active) throw new HttpError(404, "Form not found");
   const b = await body<Record<string, string>>(req);
+  for (const k of ["name", "phone", "email"]) if (b[k] != null) b[k] = String(b[k]).slice(0, 200);
   const phone = normalizePhone(b.phone || "");
   if (!b.name || !isValidPhone(phone)) throw new HttpError(400, "Name and a valid mobile number are required");
   const data: Record<string, string> = {};

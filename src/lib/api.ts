@@ -33,7 +33,8 @@ export async function requireWs(): Promise<WsSession> {
   const s = await getSession();
   if (!s) throw new HttpError(401, "Login required");
   if (!s.wid) throw new HttpError(403, "No workspace");
-  if (!s.imp) {
+  if (s.imp) await requireActiveAdmin(s.imp);
+  else {
     const u = await prisma.user.findUnique({ where: { id: s.uid }, select: { active: true, workspace: { select: { status: true } } } });
     if (!u || !u.active) throw new HttpError(401, "Account disabled — contact support");
     if (u.workspace && u.workspace.status !== "ACTIVE") throw new HttpError(403, "Workspace suspended — contact support");
@@ -51,7 +52,13 @@ export async function requireAdmin(): Promise<Session> {
   const s = await getSession();
   if (!s) throw new HttpError(401, "Login required");
   if (s.role !== "SUPER_ADMIN") throw new HttpError(403, "Admin only");
+  await requireActiveAdmin(s.uid);
   return s;
+}
+
+async function requireActiveAdmin(id: string) {
+  const u = await prisma.user.findUnique({ where: { id }, select: { active: true, role: true } });
+  if (!u?.active || u.role !== "SUPER_ADMIN") throw new HttpError(401, "Account disabled — contact support");
 }
 
 export const hashKey = (k: string) => createHash("sha256").update(k).digest("hex");

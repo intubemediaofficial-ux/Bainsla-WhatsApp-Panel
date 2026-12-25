@@ -30,6 +30,7 @@ export const PATCH = handle(async (req: NextRequest, ctx) => {
   const b = await body<{ status?: string; assignedToId?: string | null; labels?: string[]; botPaused?: boolean }>(req);
   const data: Record<string, unknown> = {};
   if (b.status) data.status = b.status;
+  if (b.assignedToId && !(await prisma.user.findFirst({ where: { id: b.assignedToId, workspaceId: s.wid }, select: { id: true } }))) throw new HttpError(400, "Agent not found");
   if (b.assignedToId !== undefined) data.assignedToId = b.assignedToId || null;
   if (b.labels) data.labels = b.labels;
   if (b.botPaused !== undefined) data.botPaused = b.botPaused;

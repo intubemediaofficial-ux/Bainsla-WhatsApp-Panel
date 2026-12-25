@@ -19,7 +19,8 @@ export default function AuthForm({ mode, brand }: { mode: "login" | "signup"; br
     setErr("");
     try {
       const j = await api<{ redirect: string }>(`/api/auth/${mode}`, { method: "POST", json: f });
-      router.push(sp.get("next") || j.redirect);
+      const next = sp.get("next") || "";
+      router.push(/^\/(?![\/\\])/.test(next) ? next : j.redirect);
       router.refresh();
     } catch (e) {
       setErr((e as Error).message);

@@ -6,7 +6,7 @@ import { audit, body, handle, json, requireOwner, requireWs } from "@/lib/api";
 export const GET = handle(async () => {
   const s = await requireWs();
   const ws = await prisma.workspace.findUnique({ where: { id: s.wid }, include: { plan: true } });
-  return json({ ...ws, aiApiKey: maskSecret(ws?.aiApiKey), webhookSecret: ws?.webhookSecret, role: s.role });
+  return json({ ...ws, aiApiKey: maskSecret(ws?.aiApiKey), webhookSecret: s.role === "AGENT" ? null : ws?.webhookSecret, role: s.role });
 });
 
 export const PATCH = handle(async (req: NextRequest) => {

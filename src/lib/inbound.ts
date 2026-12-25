@@ -1,3 +1,4 @@
+import { safePost } from "./safe-post";
 import type { Channel, Contact, Conversation, Workspace } from "@prisma/client";
 import { prisma } from "./db";
 import { emit } from "./events";
@@ -200,11 +201,11 @@ export async function processInbound(channel: Channel, m: WaMsg, profileName?: s
   }
 
   if (ws.webhookUrl)
-    fetch(ws.webhookUrl, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "X-Webhook-Secret": ws.webhookSecret || "" },
-      body: JSON.stringify({ event: "message.received", contact: { phone: contact.phone, name: contact.name }, message: { type: m.type, body, mediaUrl, id: m.id } }),
-    }).catch(() => {});
+    safePost(
+      ws.webhookUrl,
+      { event: "message.received", contact: { phone: contact.phone, name: contact.name }, message: { type: m.type, body, mediaUrl, id: m.id } },
+      { "X-Webhook-Secret": ws.webhookSecret || "" },
+    ).catch(() => {});
 
   await stopSequencesOnReply(contact.id);
   if (!existing) {

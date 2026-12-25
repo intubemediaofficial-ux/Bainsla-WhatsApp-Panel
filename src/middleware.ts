@@ -9,7 +9,7 @@ export async function middleware(req: NextRequest) {
     if (["GET", "HEAD", "OPTIONS"].includes(req.method) || PUBLIC_API.some((x) => p.startsWith(x))) return NextResponse.next();
     const origin = req.headers.get("origin");
     const host = req.headers.get("x-forwarded-host") || req.headers.get("host");
-    if (origin && host && new URL(origin).host !== host) return NextResponse.json({ error: "Cross-site request blocked" }, { status: 403 });
+    if (origin && host && (!URL.canParse(origin) || new URL(origin).host !== host)) return NextResponse.json({ error: "Cross-site request blocked" }, { status: 403 });
     return NextResponse.next();
   }
   const s = await readToken(req.cookies.get(SESSION_COOKIE)?.value);

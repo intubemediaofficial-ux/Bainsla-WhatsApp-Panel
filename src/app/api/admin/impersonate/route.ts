@@ -17,7 +17,7 @@ export const DELETE = handle(async () => {
   const s = await getSession();
   if (!s?.imp) throw new HttpError(400, "Not impersonating");
   const u = await prisma.user.findUnique({ where: { id: s.imp } });
-  if (!u || u.role !== "SUPER_ADMIN") throw new HttpError(403, "Forbidden");
+  if (!u?.active || u.role !== "SUPER_ADMIN") throw new HttpError(403, "Forbidden");
   await setSession({ uid: u.id, role: u.role, wid: null, name: u.name, email: u.email });
   return json({ ok: true });
 });

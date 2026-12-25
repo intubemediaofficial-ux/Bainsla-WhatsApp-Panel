@@ -1,11 +1,10 @@
-import { getSession } from "@/lib/auth";
+import { handle, requireWs } from "@/lib/api";
 import { bus, PanelEvent } from "@/lib/events";
 
 export const dynamic = "force-dynamic";
 
-export async function GET() {
-  const s = await getSession();
-  if (!s?.wid) return new Response("Unauthorized", { status: 401 });
+export const GET = handle(async () => {
+  const s = await requireWs();
   const enc = new TextEncoder();
   let cleanup = () => {};
   const stream = new ReadableStream({
@@ -24,4 +23,4 @@ export async function GET() {
     },
   });
   return new Response(stream, { headers: { "Content-Type": "text/event-stream", "Cache-Control": "no-cache, no-transform", Connection: "keep-alive", "X-Accel-Buffering": "no" } });
-}
+});

@@ -1,3 +1,4 @@
+import { safePost } from "./safe-post";
 import type { Contact, Conversation, Workspace } from "@prisma/client";
 import { prisma } from "./db";
 import { sendToContact } from "./messaging";
@@ -71,11 +72,7 @@ async function exec(node: FlowNode, ctx: Ctx): Promise<string | null | "WAIT"> {
     }
     case "webhook":
       if (str(d.url))
-        await fetch(str(d.url), {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ contact: { phone: ctx.contact.phone, name: ctx.contact.name }, vars: ctx.vars, input: ctx.input }),
-        }).catch(() => {});
+        await safePost(str(d.url), { contact: { phone: ctx.contact.phone, name: ctx.contact.name }, vars: ctx.vars, input: ctx.input }).catch(() => {});
       return null;
     case "end":
       return "END";

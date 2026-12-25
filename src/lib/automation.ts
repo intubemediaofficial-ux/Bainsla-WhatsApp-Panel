@@ -1,3 +1,4 @@
+import { safePost } from "./safe-post";
 import type { Contact } from "@prisma/client";
 import { prisma } from "./db";
 
@@ -60,7 +61,7 @@ export async function runAutomations(contact: Contact, event: string, value?: st
     if (a.action === "CREATE_DEAL")
       await prisma.deal.create({ data: { workspaceId: contact.workspaceId, contactId: contact.id, title: `${contact.name || contact.phone} — ${v || "New deal"}`, phone: contact.phone, source: event } });
     if (a.action === "WEBHOOK" && v)
-      await fetch(v, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ event, contact, value }) }).catch(() => {});
+      await safePost(v, { event, contact, value }).catch(() => {});
     await prisma.automation.update({ where: { id: a.id }, data: { runs: { increment: 1 } } });
   }
   return contact;
