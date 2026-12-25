@@ -14,7 +14,8 @@ export async function GET(_req: NextRequest, ctx: { params: Promise<{ path: stri
     await stat(file);
     const buf = await readFile(file);
     const ext = file.split(".").pop()?.toLowerCase() || "";
-    return new Response(new Uint8Array(buf), { headers: { "Content-Type": MIME[ext] || "application/octet-stream", "Cache-Control": "public, max-age=31536000, immutable" } });
+    return new Response(new Uint8Array(buf), { headers: { "Content-Type": MIME[ext] || "application/octet-stream", "X-Content-Type-Options": "nosniff",
+      "Cache-Control": "public, max-age=31536000, immutable" } });
   } catch {
     return new Response("Not found", { status: 404 });
   }
